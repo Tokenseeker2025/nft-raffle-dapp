@@ -21,15 +21,9 @@ module.exports = {
       chainId: 31337,
     },
     blockdag: {
-      url: process.env.BLOCKDAG_RPC_URL || "https://rpc.blockdag.network",
+      url: process.env.BLOCKDAG_RPC_URL || "https://awakening.bdagscan.com",
       accounts: process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : [],
-      chainId: parseInt(process.env.BLOCKDAG_CHAIN_ID || "1"), // Update with actual BlockDAG chain ID
-    },
-    // Add testnet configuration
-    blockdagTestnet: {
-      url: process.env.BLOCKDAG_TESTNET_RPC_URL || "https://testnet-rpc.blockdag.network",
-      accounts: process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : [],
-      chainId: parseInt(process.env.BLOCKDAG_TESTNET_CHAIN_ID || "2"), // Update with actual testnet chain ID
+      chainId: 1043,
     },
   },
   etherscan: {
