@@ -2,94 +2,113 @@
 
 > **BlockDAG Buildathon Submission** - A decentralized innovation for the BlockDAG ecosystem
 
-A transparent, on-chain NFT raffle platform built on Solana using the Anchor framework. Create provably fair raffles for your NFTs with automatic winner selection and prize distribution.
+A transparent, on-chain NFT raffle platform built for EVM-compatible chains using Solidity and Hardhat. Create provably fair raffles for your NFTs with automatic winner selection and prize distribution.
 
 **Built by:** [@DeFiAuditCCIE](https://twitter.com/DeFiAuditCCIE)
 
-## 🎯 MVP Features
+## 🎯 Features
 
 ### For Hosts:
-- ✅ Create a raffle for one specific NFT
-- ✅ Set a specific end time for the raffle
-- ✅ Secure NFT escrow during raffle period
+- ✅ Create a raffle for any ERC-721 NFT
+- ✅ Set specific end times for raffles
+- ✅ Secure NFT escrow in smart contract
+- ✅ Withdraw entry fees after completion
+- ✅ Cancel raffles and return NFTs
 
 ### For Participants:
 - ✅ View all active raffles
-- ✅ Enter raffles (one entry per wallet)
-- ✅ Free participation
+- ✅ Enter raffles with progressive entry fees
+- ✅ One entry per wallet
+- ✅ Claim refunds on cancelled raffles
 
 ### System Features:
-- ✅ Secure NFT vault using Program Derived Addresses (PDAs)
-- ✅ Provably random winner selection using on-chain data
+- ✅ Provably fair on-chain randomness
+- ✅ Progressive fee structure (anti-spam)
 - ✅ Automatic NFT transfer to winner
 - ✅ Transparent raffle lifecycle
+- ✅ EVM-compatible (BlockDAG, Ethereum, Polygon, etc.)
 
 ## 🏗️ Project Structure
 
 ```
 nft-raffle-dapp/
-├── Anchor.toml              # Anchor configuration
+├── hardhat.config.js        # Hardhat configuration
 ├── package.json             # Node.js dependencies
-├── tsconfig.json           # TypeScript configuration
-├── programs/
-│   └── nft-raffle/
-│       ├── Cargo.toml      # Rust program dependencies
-│       └── src/
-│           └── lib.rs      # Main Solana program
-├── tests/
-│   └── nft-raffle.ts       # Program tests
-├── migrations/
+├── .env.example             # Environment variables template
+├── contracts/
+│   ├── NFTRaffle.sol       # Main raffle smart contract
+│   └── MockERC721.sol      # Test NFT contract
+├── scripts/
 │   └── deploy.js           # Deployment script
-├── frontend/               # React frontend application
-│   ├── src/
-│   │   ├── components/
-│   │   │   ├── HomePage.tsx
-│   │   │   ├── CreateRafflePage.tsx
-│   │   │   ├── RaffleDetailPage.tsx
-│   │   │   └── Header.tsx
-│   │   ├── App.tsx
-│   │   └── main.tsx
-│   ├── package.json
-│   └── vite.config.ts
-└── app/
-    └── index.html          # Simple HTML demo
+├── test/
+│   └── NFTRaffle.test.js   # Contract tests
+└── frontend/               # React frontend application
+    ├── src/
+    │   ├── components/
+    │   │   ├── HomePage.tsx
+    │   │   ├── CreateRafflePage.tsx
+    │   │   ├── RaffleDetailPage.tsx
+    │   │   └── Header.tsx
+    │   ├── App.tsx
+    │   └── main.tsx
+    ├── package.json
+    └── vite.config.ts
 ```
 
 ## 🔧 Smart Contract Architecture
 
-### Core Instructions
+### Core Functions
 
-1. **`create_raffle(end_timestamp)`**
-   - Creates new raffle account with PDA
-   - Transfers NFT from host to secure vault
-   - Sets raffle parameters and end time
-   - Initializes empty participants array
+1. **`createRaffle(nftContract, tokenId, endTimestamp)`**
+   - Creates new raffle and escrows NFT
+   - Validates timing and NFT ownership
+   - Emits RaffleCreated event
 
-2. **`enter_raffle()`**
-   - Validates raffle is active and user hasn't entered
-   - Adds participant's wallet to participants array
-   - Free entry (no SOL required)
+2. **`enterRaffle(raffleId)`**
+   - Validates raffle is active
+   - Prevents duplicate entries
+   - Collects progressive entry fee
+   - Emits RaffleEntered event
 
-3. **`select_winner()`**
-   - Can be called by anyone after end_timestamp
-   - Uses on-chain randomness (slot + timestamp)
-   - Selects winner from participants array
-   - Transfers NFT from vault to winner
-   - Marks raffle as finalized
+3. **`selectWinner(raffleId)`**
+   - Called after raffle ends
+   - Uses on-chain randomness (block.prevrandao)
+   - Transfers NFT to winner
+   - Emits WinnerSelected event
 
-### Account Structure
+4. **`withdrawFees(raffleId)`**
+   - Authority withdraws entry fees
+   - Only after winner selection
+   - Emits FeesWithdrawn event
 
-```rust
-#[account]
-pub struct Raffle {
-    pub authority: Pubkey,          // Raffle creator
-    pub prize_mint: Pubkey,         // NFT mint address
-    pub end_timestamp: i64,         // When raffle ends
-    pub winner: Option<Pubkey>,     // Winner (after selection)
-    pub participants: Vec<Pubkey>,  // All entries
-    pub is_finalized: bool,         // Raffle completed
-    pub created_at: i64,           // Creation timestamp
-    pub bump: u8,                  // PDA bump
+5. **`cancelRaffle(raffleId)`**
+   - Authority can cancel raffle
+   - Returns NFT to creator
+   - Allows participant refunds
+
+6. **`claimRefund(raffleId)`**
+   - Participants claim refunds on cancelled raffles
+   - Prevents double claiming
+   - Emits RefundClaimed event
+
+### Raffle Structure
+
+```solidity
+struct Raffle {
+    address authority;           // Raffle creator
+    address nftContract;         // ERC721 contract
+    uint256 tokenId;             // NFT token ID
+    uint256 endTimestamp;        // When raffle ends
+    uint256 entryDeadline;       // Entry closes 30 min before
+    address winner;              // Winner address
+    address[] participants;      // All entries
+    uint256[] participantFees;   // Fees paid
+    uint256 participantCount;    // Total participants
+    uint256 maxParticipants;     // Max allowed (200)
+    bool isFinalized;            // Completed
+    bool isCancelled;            // Cancelled status
+    uint256 createdAt;           // Creation time
+    uint256 totalEntryFees;      // Total collected
 }
 ```
 
@@ -98,176 +117,204 @@ pub struct Raffle {
 ### Prerequisites
 
 1. **Node.js** (v16+) - [Download here](https://nodejs.org/)
-2. **Rust** - [Install here](https://rustup.rs/)
-3. **Solana CLI** - [Install guide](https://docs.solana.com/cli/install-solana-cli-tools)
-4. **Anchor CLI** - Install with: `cargo install --git https://github.com/coral-xyz/anchor anchor-cli --locked`
+2. **MetaMask** - [Install extension](https://metamask.io/)
+3. **Git** - [Install here](https://git-scm.com/)
 
 ### Installation
 
 1. Clone and install dependencies:
    ```bash
-   git clone <your-repo>
+   git clone https://github.com/YOUR_USERNAME/nft-raffle-dapp.git
    cd nft-raffle-dapp
    npm install
-   cd frontend && npm install
    ```
 
-2. Build the program:
+2. Set up environment variables:
    ```bash
-   anchor build
+   cp .env.example .env
+   # Edit .env with your private key and RPC URLs
    ```
 
-3. Run tests:
+3. Compile contracts:
    ```bash
-   anchor test
+   npm run compile
+   ```
+
+4. Run tests:
+   ```bash
+   npm test
    ```
 
 ### Local Development
 
-1. **Start local validator:**
+1. **Start local Hardhat node:**
    ```bash
-   solana-test-validator
+   npm run node
    ```
 
-2. **Deploy program:**
+2. **Deploy contracts (in new terminal):**
    ```bash
-   anchor deploy
+   npm run deploy:local
    ```
 
 3. **Start frontend:**
    ```bash
    cd frontend
+   npm install
    npm run dev
    ```
 
-4. **Serve simple demo:**
+4. **Connect MetaMask to localhost:**
+   - Network: Localhost 8545
+   - Chain ID: 31337
+   - RPC: http://127.0.0.1:8545
+
+### BlockDAG Deployment
+
+1. **Configure BlockDAG network:**
+   Update `.env` with BlockDAG RPC URL and chain ID
+
+2. **Deploy to BlockDAG:**
    ```bash
-   cd app
-   python -m http.server 8000
+   npm run deploy:blockdag
    ```
 
-### Configuration
-
-- **Local**: `http://127.0.0.1:8899` (default)
-- **Devnet**: Update `Anchor.toml` cluster setting
-- **Mainnet**: Configure for production deployment
+3. **Update frontend:**
+   Update contract address in frontend configuration
 
 ## 🎮 How to Use
 
 ### Creating a Raffle
 
-1. Connect your Phantom wallet
+1. Connect your MetaMask wallet
 2. Navigate to "Create Raffle"
-3. Enter your NFT mint address
-4. Set the end date and time
-5. Confirm the transaction
-6. Your NFT will be held in escrow until the raffle ends
+3. Enter NFT contract address and token ID
+4. Approve NFT transfer
+5. Set the end date and time
+6. Confirm the transaction
+7. Your NFT will be held in the contract until the raffle ends
 
 ### Entering a Raffle
 
 1. Browse active raffles on the homepage
 2. Click on a raffle to view details
-3. Connect your wallet
-4. Click "Enter Raffle" (free!)
-5. Wait for the raffle to end
+3. Connect your MetaMask wallet
+4. Click "Enter Raffle" and pay the entry fee
+5. Confirm transaction
+6. Wait for the raffle to end
 
 ### Winner Selection
 
 - After the end time, anyone can trigger winner selection
-- Winner is chosen randomly using on-chain data
+- Winner is chosen randomly using on-chain data (block.prevrandao)
 - NFT is automatically transferred to the winner
 - All transactions are transparent on the blockchain
+
+### Entry Fee Structure
+
+- **Base Fee:** 0.001 ETH
+- **Progressive:** Increases by 0.0001 ETH per participant
+- **Maximum:** 1 ETH
+- **Example:** 1st entry = 0.001 ETH, 10th entry = 0.002 ETH, 50th entry = 0.006 ETH
 
 ## 📊 Testing Strategy
 
 The test suite covers the complete raffle lifecycle:
 
-1. ✅ **Raffle Creation**: NFT transfer to vault, account initialization
+1. ✅ **Raffle Creation**: NFT transfer to contract, validation
 2. ✅ **Participant Entry**: Multiple users entering, duplicate prevention
-3. ✅ **Time Validation**: Entry prevention after end time
+3. ✅ **Time Validation**: Entry prevention after deadline
 4. ✅ **Winner Selection**: Random selection, NFT transfer to winner
-5. ✅ **Edge Cases**: No participants, already finalized raffles
+5. ✅ **Fee Withdrawal**: Authority withdrawal after completion
+6. ✅ **Cancellation**: Raffle cancellation and refunds
+7. ✅ **Edge Cases**: No participants, already finalized raffles
 
 ```bash
 # Run comprehensive tests
-anchor test
+npm test
 
-# Test specific scenarios
-anchor test --skip-deploy
+# Run with gas reporting
+REPORT_GAS=true npm test
+
+# Run specific test file
+npx hardhat test test/NFTRaffle.test.js
 ```
 
 ## 🕵️ Troubleshooting
 
 ### Common Issues
 
-1. **"Program not deployed"**
-   - Run `anchor deploy` first
-   - Check your Anchor.toml configuration
+1. **"Contract not deployed"**
+   - Run `npm run compile` then `npm run deploy:local`
+   - Check hardhat.config.js network settings
 
 2. **"Insufficient funds"**
-   - Airdrop SOL: `solana airdrop 5`
-   - For devnet: `solana airdrop 5 --url devnet`
+   - Ensure wallet has enough ETH for gas + entry fees
+   - On local network, use Hardhat's default accounts
 
 3. **"Connection refused"**
-   - Start local validator: `solana-test-validator`
-   - Check RPC endpoint in configuration
+   - Start local node: `npm run node`
+   - Check RPC endpoint in MetaMask
 
 4. **"NFT transfer failed"**
    - Ensure you own the NFT
-   - Check token account associations
-   - Verify NFT mint address
+   - Approve contract to transfer NFT
+   - Verify NFT contract address and token ID
 
-5. **Frontend wallet issues**
-   - Install Phantom wallet
-   - Switch to correct network (Devnet/Mainnet)
-   - Clear browser cache if needed
+5. **MetaMask issues:**
+   - Install MetaMask extension
+   - Switch to correct network
+   - Reset account if nonce issues occur
 
 ### Development Tips
 
-- Use `solana logs` to debug transactions
-- Check program logs with `anchor test --skip-deploy`
-- Verify account data with `solana account <address>`
-- Use Solana Explorer for transaction details
+- Use Hardhat console for debugging
+- Check contract events in transaction receipts
+- Verify contract state with getter functions
+- Use Hardhat Network for fast local testing
 
 ## 🚀 Deployment Guide
 
-### Devnet Deployment
+### BlockDAG Testnet Deployment
 
-1. **Configure for Devnet:**
+1. **Get BlockDAG testnet tokens:**
+   - Visit BlockDAG faucet
+   - Add testnet to MetaMask
+
+2. **Configure environment:**
    ```bash
-   solana config set --url devnet
-   anchor build
-   anchor deploy
+   cp .env.example .env
+   # Add your private key and BlockDAG RPC URL
    ```
 
-2. **Update frontend:**
-   - Change network to Devnet in App.tsx
-   - Deploy frontend to Vercel/Netlify
+3. **Deploy:**
+   ```bash
+   npm run compile
+   npm run deploy:blockdag
+   ```
 
-3. **Test with real users:**
-   - Share devnet link
-   - Airdrop devnet SOL to users
-   - Create test NFTs for raffles
-
-### Mainnet Deployment
+### BlockDAG Mainnet Deployment
 
 1. **Security checklist:**
    - Audit smart contract code
-   - Test all edge cases thoroughly
-   - Verify randomness implementation
-   - Check for reentrancy issues
+   - Test all edge cases on testnet
+   - Verify randomness is secure
+   - Check for reentrancy protection
 
 2. **Deploy process:**
    ```bash
-   solana config set --url mainnet-beta
-   anchor build --verifiable
-   anchor deploy
+   npm run compile
+   npm run deploy:blockdag
    ```
 
-3. **Frontend production:**
-   - Update network to Mainnet
-   - Configure production RPC endpoint
-   - Set up monitoring and analytics
+3. **Verify contract:**
+   - Contract will auto-verify if BLOCKDAG_API_KEY is set
+   - Manual verification on BlockDAG explorer
+
+4. **Frontend setup:**
+   - Update contract address in frontend
+   - Configure BlockDAG network
+   - Deploy frontend to Vercel/Netlify
 
 ## 🌐 Go-to-Market Strategy
 
@@ -299,12 +346,12 @@ anchor test --skip-deploy
 1. Fork the repository
 2. Create a feature branch: `git checkout -b feature/amazing-feature`
 3. Make your changes and add tests
-4. Ensure all tests pass: `anchor test`
+4. Ensure all tests pass: `npm test`
 5. Submit a pull request
 
 ### Development Guidelines
 
-- Follow Rust naming conventions
+- Follow Solidity best practices
 - Add comprehensive tests for new features
 - Update documentation for API changes
 - Use conventional commit messages
@@ -320,10 +367,10 @@ MIT License - see [LICENSE](LICENSE) file for details.
 This V1 implementation provides the foundation for a transparent NFT raffle platform. Future enhancements could include:
 
 - ✨ **Multi-prize raffles**: Support for multiple NFTs per raffle
-- 💳 **Paid entries**: SOL or token-based entry fees
-- 🔐 **Token gating**: Require specific tokens for entry
-- 📈 **Analytics**: Detailed raffle statistics and history
-- 🎨 **Custom UI**: Branded raffle pages for projects
-- 🤖 **Discord integration**: Bot for raffle notifications
+- \ud83d\udd12 **Token gating**: Require specific tokens for entry
+- \ud83d\udcc8 **Analytics**: Detailed raffle statistics and history
+- \ud83c\udfa8 **Custom UI**: Branded raffle pages for projects
+- \ud83e\udd16 **Discord integration**: Bot for raffle notifications
+- \ud83c\udf10 **Cross-chain**: Deploy on multiple EVM chains
 
-**Ready to revolutionize NFT giveaways with provably fair, transparent raffles!** 🎩✨
+**Ready to revolutionize NFT giveaways on BlockDAG with provably fair, transparent raffles!** \ud83c\udfab\u2728

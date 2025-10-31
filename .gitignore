@@ -6,6 +6,9 @@ node_modules/
 target/
 dist/
 build/
+artifacts/
+cache/
+typechain-types/
 
 # IDL files (keep target/idl for deployment)
 # Don't ignore package.json and tsconfig.json
@@ -13,6 +16,7 @@ build/
 # Environment files
 .env
 .env.local
+.env.production
 
 # OS generated files
 .DS_Store
