@@ -4,7 +4,7 @@
 
 A transparent, on-chain NFT raffle platform built on Solana using the Anchor framework. Create provably fair raffles for your NFTs with automatic winner selection and prize distribution.
 
-**Built by:** [@ScamHoundCrypto](https://twitter.com/ScamHoundCrypto)
+**Built by:** [@DeFiAuditCCIE](https://twitter.com/DeFiAuditCCIE)
 
 ## 🎯 MVP Features
 
