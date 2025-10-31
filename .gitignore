@@ -1,0 +1,52 @@
+# Dependencies
+node_modules/
+*.log
+
+# Build outputs
+target/
+dist/
+build/
+
+# IDL files (keep target/idl for deployment)
+# Don't ignore package.json and tsconfig.json
+
+# Environment files
+.env
+.env.local
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Rust
+Cargo.lock
+
+# Solana
+test-ledger/
+.anchor/
+
+# Logs
+*.log
+
+# Documentation (keep only README.md)
+AUDIT_PACKAGE.md
+COMPILATION_FIXES.md
+CRITICAL_SECURITY_FIXES_ROUND2.md
+FINAL_SECURITY_AUDIT_RESOLUTION.md
+FINAL_SECURITY_RESOLUTION.md
+PROJECT_SUMMARY.md
+SECURITY_AUDIT_RESOLUTION.md
+SECURITY_FIXES.md
+SECURITY_FIXES_FINAL.md
+ULTIMATE_SECURITY_AUDIT_RESOLUTION.md

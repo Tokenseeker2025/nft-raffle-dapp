@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My DApp - Solana Counter</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 400px;
+            width: 100%;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+        }
+        .counter-display {
+            font-size: 4rem;
+            font-weight: bold;
+            color: #667eea;
+            margin: 30px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 15px;
+        }
+        .button-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin: 30px 0;
+        }
+        button {
+            padding: 15px 30px;
+            font-size: 1.1rem;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .status {
+            margin-top: 20px;
+            padding: 10px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .wallet-info {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #e9ecef;
+            border-radius: 10px;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Solana Counter DApp</h1>
+        
+        <div class="wallet-info">
+            <strong>Wallet:</strong> <span id="walletAddress">Not connected</span>
+        </div>
+        
+        <div class="counter-display" id="counterValue">
+            --
+        </div>
+        
+        <div class="button-group">
+            <button id="connectWallet" class="btn-primary">Connect Wallet</button>
+        </div>
+        
+        <div class="button-group" id="actionButtons" style="display: none;">
+            <button id="initializeBtn" class="btn-primary">Initialize</button>
+            <button id="incrementBtn" class="btn-success">+1</button>
+            <button id="decrementBtn" class="btn-danger">-1</button>
+        </div>
+        
+        <button id="refreshBtn" class="btn-primary" style="display: none; margin-top: 15px;">Refresh Counter</button>
+        
+        <div id="status" class="status" style="display: none;"></div>
+    </div>
+
+    <script src="https://unpkg.com/@solana/web3.js@latest/lib/index.iife.min.js"></script>
+    <script>
+        // DApp functionality will be added here
+        let provider = null;
+        let connection = null;
+        let programId = null;
+        let counterAccount = null;
+
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Check if Phantom wallet is available
+            if (window.solana && window.solana.isPhantom) {
+                console.log('Phantom wallet found!');
+                provider = window.solana;
+                
+                // Try to connect automatically if previously connected
+                try {
+                    await provider.connect({ onlyIfTrusted: true });
+                    onWalletConnected();
+                } catch (err) {
+                    console.log('Not previously connected');
+                }
+            } else {
+                showStatus('Please install Phantom wallet to use this DApp', 'error');
+            }
+
+            // Set up event listeners
+            document.getElementById('connectWallet').addEventListener('click', connectWallet);
+            document.getElementById('initializeBtn').addEventListener('click', initializeCounter);
+            document.getElementById('incrementBtn').addEventListener('click', incrementCounter);
+            document.getElementById('decrementBtn').addEventListener('click', decrementCounter);
+            document.getElementById('refreshBtn').addEventListener('click', refreshCounter);
+        });
+
+        async function connectWallet() {
+            try {
+                await provider.connect();
+                onWalletConnected();
+            } catch (err) {
+                showStatus('Failed to connect wallet', 'error');
+                console.error(err);
+            }
+        }
+
+        function onWalletConnected() {
+            const walletAddress = provider.publicKey.toString();
+            document.getElementById('walletAddress').textContent = 
+                walletAddress.substring(0, 8) + '...' + walletAddress.substring(walletAddress.length - 8);
+            
+            document.getElementById('connectWallet').style.display = 'none';
+            document.getElementById('actionButtons').style.display = 'flex';
+            document.getElementById('refreshBtn').style.display = 'block';
+            
+            // Initialize connection
+            connection = new solanaWeb3.Connection('http://127.0.0.1:8899', 'confirmed');
+            
+            showStatus('Wallet connected successfully!', 'success');
+            
+            // Try to refresh counter
+            refreshCounter();
+        }
+
+        async function initializeCounter() {
+            showStatus('Initializing counter...', 'success');
+            // This would integrate with your Anchor program
+            // For now, just simulate the action
+            setTimeout(() => {
+                document.getElementById('counterValue').textContent = '0';
+                showStatus('Counter initialized!', 'success');
+            }, 1000);
+        }
+
+        async function incrementCounter() {
+            showStatus('Incrementing counter...', 'success');
+            // This would integrate with your Anchor program
+            // For now, just simulate the action
+            setTimeout(() => {
+                const current = parseInt(document.getElementById('counterValue').textContent) || 0;
+                document.getElementById('counterValue').textContent = current + 1;
+                showStatus('Counter incremented!', 'success');
+            }, 1000);
+        }
+
+        async function decrementCounter() {
+            showStatus('Decrementing counter...', 'success');
+            // This would integrate with your Anchor program
+            // For now, just simulate the action
+            setTimeout(() => {
+                const current = parseInt(document.getElementById('counterValue').textContent) || 0;
+                document.getElementById('counterValue').textContent = current - 1;
+                showStatus('Counter decremented!', 'success');
+            }, 1000);
+        }
+
+        async function refreshCounter() {
+            showStatus('Refreshing counter...', 'success');
+            // This would fetch from your Anchor program
+            // For now, just simulate
+            setTimeout(() => {
+                showStatus('Counter refreshed!', 'success');
+            }, 500);
+        }
+
+        function showStatus(message, type) {
+            const statusEl = document.getElementById('status');
+            statusEl.textContent = message;
+            statusEl.className = `status ${type}`;
+            statusEl.style.display = 'block';
+            
+            // Hide after 3 seconds for success messages
+            if (type === 'success') {
+                setTimeout(() => {
+                    statusEl.style.display = 'none';
+                }, 3000);
+            }
+        }
+    </script>
+</body>
+</html>
