@@ -43,6 +43,11 @@ test-ledger/
 # Logs
 *.log
 
+# Solana installation files (not needed for EVM deployment)
+solana.tar.bz2
+solana-install.exe
+rustup-init.exe
+
 # Documentation (keep only README.md)
 AUDIT_PACKAGE.md
 COMPILATION_FIXES.md
